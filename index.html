@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Notes App</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        margin: 0;
+      }
+
+      header {
+        display: flex;
+        gap: 10px;
+        padding: 10px;
+        background: #333;
+        color: white;
+      }
+
+      main {
+        display: flex;
+        height: 90vh;
+      }
+
+      aside {
+        width: 30%;
+        background: #f4f4f4;
+        padding: 10px;
+        overflow-y: auto;
+      }
+
+      section {
+        flex: 1;
+        padding: 10px;
+      }
+
+      li {
+        cursor: pointer;
+        padding: 5px;
+        border-bottom: 1px solid #ccc;
+      }
+
+      li:hover {
+        background: #ddd;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        margin: 5px 0;
+        padding: 8px;
+      }
+
+      button {
+        padding: 8px;
+        margin-top: 5px;
+      }
+
+      .dark {
+        background: #222;
+        color: white;
+      }
+
+      .dark aside {
+        background: #333;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h2>📝 Notes</h2>
+      <input type="text" id="search" placeholder="Search..." />
+      <button onclick="toggleTheme()">🌙</button>
+    </header>
+
+    <main>
+      <aside>
+        <ul id="notesList"></ul>
+      </aside>
+
+      <section>
+        <form id="form">
+          <input type="hidden" id="id" />
+
+          <input type="text" id="title" placeholder="Title" required />
+          <textarea id="content" placeholder="Write note..." required></textarea>
+          <input type="text" id="tags" placeholder="tags (comma separated)" />
+
+          <button type="submit">Save</button>
+        </form>
+
+        <button onclick="deleteNote()">Delete</button>
+      </section>
+    </main>
+
+    <script>
+      let notes = JSON.parse(localStorage.getItem('notes')) || [];
+      let currentId = null;
+
+      // Save
+      function save() {
+        localStorage.setItem('notes', JSON.stringify(notes));
+      }
+
+      // Render
+      function render(filter = '') {
+        const list = document.getElementById('notesList');
+        list.innerHTML = '';
+
+        notes
+          .filter(
+            (n) =>
+              n.title.toLowerCase().includes(filter.toLowerCase()) ||
+              n.content.toLowerCase().includes(filter.toLowerCase())
+          )
+          .forEach((n) => {
+            const li = document.createElement('li');
+            li.innerText = n.title;
+            li.onclick = () => load(n.id);
+            list.appendChild(li);
+          });
+      }
+
+      // Load
+      function load(id) {
+        const note = notes.find((n) => n.id === id);
+        currentId = id;
+
+        document.getElementById('title').value = note.title;
+        document.getElementById('content').value = note.content;
+        document.getElementById('tags').value = note.tags.join(',');
+      }
+
+      // Save Form
+      document.getElementById('form').addEventListener('submit', (e) => {
+        e.preventDefault(); // ❗ important
+
+        const note = {
+          id: currentId || Date.now(),
+          title: title.value,
+          content: content.value,
+          tags: tags.value.split(',').map((t) => t.trim()),
+        };
+
+        if (currentId) {
+          notes = notes.map((n) => (n.id === currentId ? note : n));
+        } else {
+          notes.push(note);
+        }
+
+        save();
+        render();
+        e.target.reset();
+        currentId = null;
+      });
+
+      // Delete
+      function deleteNote() {
+        if (!currentId) return;
+
+        notes = notes.filter((n) => n.id !== currentId);
+        save();
+        render();
+        document.getElementById('form').reset();
+        currentId = null;
+      }
+
+      // Search
+      document.getElementById('search').addEventListener('input', (e) => {
+        render(e.target.value);
+      });
+
+      // Theme
+      function toggleTheme() {
+        document.body.classList.toggle('dark');
+      }
+
+      // Init
+      render();
+    </script>
+  </body>
+</html>
